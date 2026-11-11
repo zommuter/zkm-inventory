@@ -524,7 +524,7 @@ wheels = [
 
 [[package]]
 name = "zkm"
-version = "0.57.1"
+version = "0.58.0"
 source = { editable = "../../" }
 dependencies = [
     { name = "charset-normalizer" },
