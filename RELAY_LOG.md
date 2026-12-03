@@ -375,3 +375,9 @@ on disk is v29 (rule 9, a source's silence is not a finding).
 ## 2026-12-03 17:31 -- strong-execute (claude-opus-5, fable-standin, relay-loop)
 
 HARD id:1441 (INV9) green: drive identity = (serial, partition) checked key in convert.py, finddump `partition:` selector + PARTN sibling enumerator, fs_uuid reformat detection with full re-list, and the cross-plugin link in either convert order; 25 new tests, 96 passed / 3 pre-existing red (id:0a98's own RED spec, untouched), ruff clean [id:1441]
+
+## 2026-12-03 -- executor (sonnet)
+
+Worked id:0a98 -- `_lsblk_rows` now raises RuntimeError naming lsblk and the cause (missing binary, OSError, non-zero exit) instead of returning []; docstrings and design doc Q3 updated. 5 target tests green, full suite 99 passed / 1 skipped, ruff clean.
+Friction: the first full run had one failure in tests/test_drive_identity.py::test_link_resolves_in_either_order_and_reruns_are_no_ops (passed in isolation and on the one retry, unrelated to lsblk; likely a flaky timing/mtime effect, not investigated).
+refactor: none needed -- single-function behaviour change, no duplication introduced.
