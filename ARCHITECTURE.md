@@ -67,18 +67,51 @@ the date onto every device md (a one-field change would rewrite every record and
 per-record git history); inferring completeness from manifest mtime (that is exactly the
 claim only the owner can make).
 
-## Drive identity for mount matching (INV5, owner ruling 2026-11-10)
+## Drive identity (INV5 mount matching, INV9 the checked key)
 
 finddump finds an online drive by matching its `mount:` block against `lsblk`. Labels are
 reused across disks, and the FS-UUID changes on a reformat (observed 2026-11-10 on a
 reformatted media HDD: only the label match kept its sweep working). The hardware serial
 (`ID_SERIAL_SHORT`) is the durable key, but `lsblk` reports it on the DISK only, never on
-its partitions, and one disk can carry several swept partitions. **Decision:** a partition
-inherits its parent disk's serial (via `lsblk` `PKNAME`); `mount: {serial: ...}` narrows
-to that disk, then `label`/`uuid` picks the partition; serial alone suffices when the disk
-has exactly one mounted partition. **Rejected:** serial + partition number (survives a
-relabel, but breaks when the partition table is redone, and is invisible to the owner);
-serial as display metadata only (leaves the reuse/reformat failure in place).
+its partitions, and one disk can carry several swept partitions. **INV5 decision:** a
+partition inherits its parent disk's serial (via `lsblk` `PKNAME`); `mount: {serial: ...}`
+narrows to that disk, then `label`/`uuid` picks the partition; serial alone suffices when
+the disk has exactly one mounted partition.
+
+**INV9 decision (owner ruling 2026-11-10, relay human batch 3):** the drive's identity is
+the PAIR (disk `serial`, `partition` number from `lsblk` `PARTN`). It supersedes the
+earlier INV5 note that rejected the partition number: a redone partition table is a rare,
+deliberate act the owner can re-record, whereas a reused label and a reformat-rotated UUID
+are routine and silent. Three consequences:
+
+- **It is a checked key, not decoration.** Two manifest drive records claiming one
+  (serial, partition) is a loud `ValueError` naming both; half a pair (serial without
+  partition, or the reverse) is an error too, because half a pair cannot be checked
+  against anything. A drive whose serial cannot be read may omit both: allowed, rendered
+  as "Hardware identity | unknown", and excluded from the duplicate check. **Rejected:**
+  silently treating an unreadable serial as its own identity (it collides with every other
+  such drive).
+- **`fs_uuid` detects reformats; it is never the identity.** A changed filesystem UUID
+  under the same (serial, partition) means the filesystem was recreated, so every path the
+  previous sweep listed is gone: the summary records `reformat_detected: <ISO date>` plus a
+  body line, and the sweep is a full re-list whose surplus shards (the ones the fresh
+  listing does not account for) are deleted rather than left describing a filesystem that
+  no longer exists. The marker is then carried forward, so later unchanged sweeps stay
+  byte-identical no-ops. **Rejected:** dropping the marker on the next clean sweep (it is
+  the only record that a re-check happened).
+- **The pair is also the join between the two plugins.** The manifest drive md gains a
+  "Content index" row pointing at its `inventory/find-dump/<id>.md`, and that summary
+  gains a "Drive record" pointer back to `inventory/drives/<id>.md`. Each side resolves
+  the link from files ALREADY in the store (the drive md carries `serial`/`partition` in
+  its frontmatter, the summary `disk_serial`/`partition`), so neither plugin writes into
+  the other's lane, the order of the two converts does not matter, and reruns stay git
+  no-ops. **Rejected:** a shared side-car index file (a third writer, and a new
+  merge-conflict surface for a fact both sides already hold).
+
+The readable `<label>-<serial4>` id stays the record's file name and idempotence key; the
+pair is what gets checked. Real serials and filesystem UUIDs live in the owner's private
+store manifest, never in this PUBLIC repo: every example and fixture here uses
+placeholders.
 
 ## Records removed from the manifest (INV6, shipped v0.8.0)
 

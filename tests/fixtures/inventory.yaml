@@ -3,6 +3,11 @@
 drives:
   - id: example-media
     label: "Example Media Drive"
+    # Hardware identity (INV9): the CHECKED key is the pair (serial, partition).
+    # Placeholder values only: this repo is PUBLIC.
+    serial: "EXAMPLE-SERIAL-AAAA"
+    partition: 1
+    fs_uuid: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
     capacity_gb: 4000
     fs: ext4
     location: "example shelf"
@@ -12,6 +17,10 @@ drives:
     offsite: false
   - id: example-backup
     label: "Example Backup Drive"
+    # A different physical disk: a different serial, so the pair cannot collide.
+    serial: "EXAMPLE-SERIAL-BBBB"
+    partition: 1
+    fs_uuid: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
     capacity_gb: 2000
     fs: btrfs
     location: "example offsite box"

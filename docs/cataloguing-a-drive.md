@@ -29,6 +29,12 @@ hardware identity, not a mutable mount path:
   copies" actually sit on two different spindles, or just two partitions of
   one?) — it's a naming convenience, not a substitute for checking `lsblk`.
 
+- **The id is readable; the identity is checked.** Since INV9 the drive's
+  checked key is the pair (disk serial, partition NUMBER from `lsblk PARTN`),
+  not the id string. The id above stays the file name and the idempotence key,
+  so it can stay short and human-typeable while the pair does the work of
+  telling two drives apart and of joining a manifest record to its sweep.
+
 Never write a real hardware serial or a real filesystem UUID into a
 git-tracked file. Use `<serial4>` / `a1b2`-style placeholders in any example,
 and store the real values only in local, non-committed config (see §2).
@@ -88,11 +94,34 @@ inventory-finddump:
       content_roots:
         - Movies
         - home/<user>/Videos
+
+    # Preferred since INV9: pin the partition by NUMBER instead of by label.
+    # `partition:` is `lsblk -o PARTN` (1-based), so the pair (serial, partition)
+    # survives both a relabel and a reformat: it is the drive's checked identity.
+    - id: docs2-a1b2
+      mount:
+        serial: "<DISK-SERIAL>"  # placeholder, real serial stays local-only
+        partition: 2
+      content_roots:
+        - Documents
 ```
 
-Each sweep's summary (`inventory/find-dump/<id>.md`) records `disk_serial` for
-mount-detected drives, so two partitions with the same value share one physical
-disk: one failure domain, whatever their ids say.
+Each sweep's summary (`inventory/find-dump/<id>.md`) records `disk_serial`,
+`partition` and `fs_uuid` for mount-detected drives. Two summaries with the same
+`disk_serial` share one physical disk: one failure domain, whatever their ids say.
+The pair (`disk_serial`, `partition`) is the drive's identity, and it is also the
+join to the manifest drives lane: when `inventory`'s `drives:` list has a record
+with the same `serial`/`partition`, the summary grows a "Drive record" pointer to
+`inventory/drives/<id>.md` and that record grows a "Content index" row pointing
+back here. Either plugin may convert first; whichever runs second picks the other
+up from the store, and a rerun changes no bytes.
+
+`fs_uuid` is the reformat sentinel, never the identity. When a sweep finds it
+changed under the same (serial, partition), the filesystem was recreated: the
+summary records `reformat_detected: <ISO date>` with a body line, and the sweep is
+a full re-list: shards the fresh listing does not account for are deleted instead
+of being left to describe content that no longer exists. An unchanged UUID keeps
+the ordinary no-op behaviour, and the marker is carried forward by later sweeps.
 
 `inventory-finddump` scopes the sweep to `content_roots` and then hands the
 walk to `fd` (preferred backend; falls back to a pure-Python `pathspec` walk

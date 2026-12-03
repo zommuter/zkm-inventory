@@ -336,3 +336,38 @@ routine_open = 0.
 ## 2026-11-10 20:43 -- reviewer (claude-opus-5, fable-standin, relay-loop)
 
 review: widened window to d33d1e6..HEAD (discharges id:e16e), verified d0a5/a124/3423/52cf/4654 genuine, suite 67 passed + ruff clean, bdd tier skipped (no runner), fixed stale ARCHITECTURE known-gap + README prune docs, drained TODO (e16e, 5225) [id:e16e,5225,d0a5,a124,3423,52cf,4654]
+
+## 2026-12-03 -- hard-execute (claude-opus-5)
+
+Worked id:1441 -- INV9 drive identity, full red-green-refactor in one unit. Authored the
+RED spec first (`tests/test_drive_identity.py`, 25 tests over the four acceptance clauses),
+then implemented: `serial`/`partition`/`fs_uuid` on manifest drive records with the
+(serial, partition) pair as the CHECKED key (duplicate naming both ids, half-a-pair, and a
+non-integer or <1 partition all raise; a serial-less drive renders "Hardware identity |
+unknown" and is excluded from the check); finddump's `partition:` mount selector plus a new
+read-only `_enumerate_partitions` PARTN sibling (a sibling, not an extension, so INV5's
+`_enumerate_serials` dict[Path, str] contract and its tests stay untouched); fs_uuid-based
+reformat detection that records `reformat_detected`, writes a body line and drops shards the
+fresh listing does not account for; and the (serial, partition) cross-plugin link, each side
+resolved from files already in the store so convert order does not matter and reruns stay
+no-ops. ARCHITECTURE.md's drive-identity section now says plainly that INV9 supersedes the
+INV5 note that had REJECTED the partition number; README, docs/cataloguing-a-drive.md and
+the published fixture carry the new keys. Four judgment calls boxed in REVIEW_ME.md.
+
+refactor: the (serial, partition) pair is derived once per record in `_write_record` and
+passed into `_render_body` instead of being recomputed there; `_resolve_mount`'s selector
+logic was restructured into filter-then-pick (serial, then partition, then uuid/label)
+rather than growing a third branch inside the serial-only special case. The two
+store-scanning link resolvers stay deliberately duplicated across the modules: finddump
+cannot import convert under real CLI dispatch (its `_validate_id` docstring records why).
+
+Friction: the suite was NOT green at the start of this unit and is not fully green now --
+`tests/test_finddump_lsblk_loud.py` holds 3 failures, the committed RED spec of the OPEN
+`[ROUTINE]` item id:0a98 (INV8), untouched by this work and red before and after (96 passed,
+3 failed, 1 skipped; those 3 were the same 3 at the birth commit). Implementing id:0a98 here
+would have been a second item, so it was left alone. `uv run` cannot resolve the `../../`
+zkm path dep from a relay worktree as CLAUDE.md warns, AND the main zkm core checkout's venv
+lacks `pathspec` (3 collection errors), so the suite ran under this plugin's own `.venv` in
+the main plugin checkout instead; CLAUDE.md's "use the main checkout's venv" should name the
+PLUGIN venv, not the core one. CLAUDE.md's executor-contract pointer reads v28; the contract
+on disk is v29 (rule 9, a source's silence is not a finding).

@@ -8,6 +8,14 @@ Two v1 lanes (both manifest-driven, no git-annex required):
   - **drives**   -> ``inventory/drives/<id>.md``   (scope:inventory.drive)
   - **devices**  -> ``inventory/devices/<id>.md``  (scope:inventory.device)
 
+A drive record's readable ``id`` is its file name and idempotence key, but its
+IDENTITY is the pair (``serial``, ``partition``) -- the parent disk's hardware
+serial plus the partition number (INV9 id:1441). That pair is what two records
+may not share, and what joins a drive to its ``inventory-finddump`` content
+index: a matching find-dump summary already in the store adds a "Content index"
+row here, and the summary gains the reverse pointer. ``fs_uuid`` is stored only
+so finddump can notice a reformat; it is never an identity.
+
 A third **find-dump drive-content index** lane (lane-c, fast-follow, git-annex
 independent) is scoped in ROADMAP.md id:46b6 and NOT implemented here.
 
@@ -61,6 +69,9 @@ _RECORD_KEYS = {
     "drive": frozenset({
         "id", "label", "capacity_gb", "fs", "location", "purpose", "data_classes",
         "last_sync", "offsite", "date", "added",
+        # Hardware identity (INV9 id:1441): the CHECKED key is the pair
+        # (serial, partition); ``fs_uuid`` only detects reformats.
+        "serial", "partition", "fs_uuid",
     }),
     "device": frozenset({
         "id", "kind", "model", "location", "status", "purpose", "date", "added",
@@ -99,11 +110,18 @@ def convert(store_path: Path, config: dict, *, progress: ProgressCallback | None
     total = len(drives) + len(devices)
     item_num = 0
 
+    content_index = _find_dump_index(store_path)
+
     seen_drive_ids: set[str] = set()
+    seen_identities: dict[tuple[str, int], str] = {}
     for record in drives:
         item_num += 1
-        rid = _validate_id(record, "drive", seen_drive_ids)
-        path = _write_record(drives_dir, "drive", rid, record)
+        rid = _validate_id(record, "drive", seen_drive_ids, seen_identities)
+        identity = _drive_identity(record, rid)
+        path = _write_record(
+            drives_dir, "drive", rid, record,
+            content_index=content_index.get(identity) if identity else None,
+        )
         if path is not None:
             created.append(path)
         if progress:
@@ -131,6 +149,33 @@ def convert(store_path: Path, config: dict, *, progress: ProgressCallback | None
     created.extend(_prune_removed(devices_dir, seen_device_ids))
 
     return created
+
+
+def _find_dump_index(store_path: Path) -> dict[tuple[str, int], str]:
+    """Map ``(disk_serial, partition)`` -> store-relative path of its find-dump summary.
+
+    The cross-plugin link (INV9 id:1441) is resolved from files ALREADY in the store, by
+    the shared hardware identity, so the two plugins' converts are order-independent: each
+    writes the pointer it can see, and whichever runs second finds the other's output. A
+    summary with only half an identity is unusable as a key and is skipped. Only
+    ``inventory-finddump``'s own summaries are read -- never written, and never pruned
+    (the find-dump lane belongs to the other plugin).
+    """
+    index: dict[tuple[str, int], str] = {}
+    find_dump = store_path / "inventory" / "find-dump"
+    if not find_dump.is_dir():
+        return index
+    for md in sorted(find_dump.glob("*.md")):
+        try:
+            meta = frontmatter.load(md).metadata
+        except Exception:  # unparseable: not a usable pointer target
+            continue
+        serial = meta.get("disk_serial")
+        partition = meta.get("partition")
+        if not serial or not isinstance(partition, int) or isinstance(partition, bool):
+            continue
+        index.setdefault((str(serial), partition), f"inventory/find-dump/{md.name}")
+    return index
 
 
 def _is_ours(path: Path) -> bool:
@@ -195,6 +240,58 @@ def _complete_as_of(manifest: dict) -> str | None:
         ) from None
 
 
+def _drive_identity(record: dict, rid: str) -> tuple[str, int] | None:
+    """Return the drive's checked identity pair ``(serial, partition)``, or None.
+
+    Owner ruling 2026-11-10 (INV9 id:1441): the drive key is the parent disk's hardware
+    serial (``ID_SERIAL_SHORT``) plus the PARTITION NUMBER (`lsblk PARTN`); the readable
+    manifest ``id`` stays the file name. Both halves travel together: half a pair cannot be
+    checked against anything, so serial-without-partition (and the reverse) is a LOUD error
+    rather than a silently unchecked record. A drive whose serial cannot be read may omit
+    BOTH, and is then flagged "hardware identity unknown" and excluded from the duplicate
+    check.
+    """
+    serial = record.get("serial")
+    partition = record.get("partition")
+    has_serial = serial is not None and str(serial).strip() != ""
+    has_partition = partition is not None
+
+    if has_serial and not has_partition:
+        raise ValueError(
+            f"inventory manifest: drive {rid!r} has 'serial' but no 'partition'; the checked "
+            "drive key is the pair (serial, partition) -- give both, or neither"
+        )
+    if has_partition and not has_serial:
+        raise ValueError(
+            f"inventory manifest: drive {rid!r} has 'partition' but no 'serial'; the checked "
+            "drive key is the pair (serial, partition) -- give both, or neither"
+        )
+    if not has_serial:
+        return None
+
+    # bool is an int subclass: `partition: true` is a typo, not partition 1.
+    if isinstance(partition, bool) or not isinstance(partition, int) or partition < 1:
+        raise ValueError(
+            f"inventory manifest: drive {rid!r} partition must be an integer >= 1 "
+            f"(lsblk PARTN), got {partition!r}"
+        )
+    return (str(serial).strip(), partition)
+
+
+def _validate_drive(record: dict, rid: str, seen_identities: dict[tuple[str, int], str]) -> None:
+    """Reject a second drive record claiming the same (serial, partition) pair."""
+    identity = _drive_identity(record, rid)
+    if identity is None:
+        return
+    previous = seen_identities.get(identity)
+    if previous is not None:
+        raise ValueError(
+            f"inventory manifest: drives {previous!r} and {rid!r} both claim serial "
+            f"{identity[0]!r} partition {identity[1]}; one partition is one drive record"
+        )
+    seen_identities[identity] = rid
+
+
 def _validate_device(record: dict, rid: str) -> None:
     condition = record.get("condition")
     if condition is not None and condition not in _CONDITION_VALUES:
@@ -206,7 +303,12 @@ def _validate_device(record: dict, rid: str) -> None:
 
 # ── id validation ───────────────────────────────────────────────────────────
 
-def _validate_id(record: dict, kind: str, seen_ids: set[str]) -> str:
+def _validate_id(
+    record: dict,
+    kind: str,
+    seen_ids: set[str],
+    seen_identities: dict[tuple[str, int], str] | None = None,
+) -> str:
     """Validate and return ``record["id"]``; raise ValueError on any problem.
 
     Requires a non-empty id, rejects anything that could escape the lane
@@ -230,12 +332,16 @@ def _validate_id(record: dict, kind: str, seen_ids: set[str]) -> str:
     _reject_unknown_keys(record, _RECORD_KEYS[kind], f"inventory manifest: {kind} {rid!r}")
     if kind == "device":
         _validate_device(record, rid)
+    elif seen_identities is not None:
+        _validate_drive(record, rid, seen_identities)
     return rid
 
 
 # ── shared record -> md helper ──────────────────────────────────────────────
 
-def _write_record(out_dir: Path, kind: str, rid: str, record: dict) -> Path | None:
+def _write_record(
+    out_dir: Path, kind: str, rid: str, record: dict, *, content_index: str | None = None
+) -> Path | None:
     """Render *record* to ``<out_dir>/<id>.md``; return the path iff it changed.
 
     Preserves any amender-owned frontmatter (entities outside this plugin's
@@ -244,7 +350,8 @@ def _write_record(out_dir: Path, kind: str, rid: str, record: dict) -> Path | No
     """
     own_scope = f"inventory.{kind}"
     entities = _build_entities(kind, rid, record)
-    body = _render_body(kind, record)
+    identity = _drive_identity(record, rid) if kind == "drive" else None
+    body = _render_body(kind, record, identity=identity, content_index=content_index)
 
     meta: dict = {
         "source": PLUGIN_NAME,
@@ -252,6 +359,14 @@ def _write_record(out_dir: Path, kind: str, rid: str, record: dict) -> Path | No
         "processor_version": PLUGIN_VERSION,
         "entities": entities,
     }
+    if kind == "drive":
+        # Machine-readable hardware identity, so the find-dump plugin can resolve the
+        # reverse link from this file alone (INV9 id:1441) without parsing the table.
+        if identity is not None:
+            meta["serial"], meta["partition"] = identity
+        fs_uuid = record.get("fs_uuid")
+        if fs_uuid:
+            meta["fs_uuid"] = str(fs_uuid)
     record_date = _record_date(record)
     if record_date is not None:
         meta["date"] = record_date
@@ -341,7 +456,16 @@ def _esc_cell(value: object) -> str:
     return text.replace("|", "\\|").replace("\r\n", " ").replace("\n", " ")
 
 
-def _render_body(kind: str, record: dict) -> str:
+def _render_body(
+    kind: str,
+    record: dict,
+    *,
+    identity: tuple[str, int] | None = None,
+    content_index: str | None = None,
+) -> str:
+    """Render the md body. For a drive, *identity* is its validated (serial, partition)
+    pair (None = unreadable serial) and *content_index* the store-relative find-dump
+    summary to link, if one is already there."""
     rid = record["id"]
     if kind == "drive":
         label = record.get("label", rid)
@@ -357,8 +481,17 @@ def _render_body(kind: str, record: dict) -> str:
             f"| Location | {_esc_cell(record.get('location', ''))} |",
             f"| Last sync | {_esc_cell(record.get('last_sync', ''))} |",
             f"| Offsite | {_esc_cell(record.get('offsite', ''))} |",
-            "",
         ]
+        if identity is None:
+            # Searchable, and honest: nothing checked this record against hardware.
+            lines.append("| Hardware identity | unknown |")
+        else:
+            lines.append(f"| Serial | {_esc_cell(identity[0])} |")
+            lines.append(f"| Partition | {identity[1]} |")
+        lines.append(f"| Filesystem UUID | {_esc_cell(record.get('fs_uuid', ''))} |")
+        if content_index:
+            lines.append(f"| Content index | {_esc_cell(content_index)} |")
+        lines.append("")
         return "\n".join(lines)
 
     # device
