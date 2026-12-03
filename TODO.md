@@ -12,7 +12,7 @@
 - [x] [INPUT - decision] push v0.8.0 + v0.8.1 (main + tags) to the public GitHub mirror? pool left them ratification-pending on fievel only (filed unattended by /wrapup relay-20261110-202900-570) <!-- id:b556 -->
 - [x] [ROUTINE] INV8 finddump: a failing lsblk is loud, never every-drive-offline <!-- id:0a98 -->
 - [x] [HARD] INV9 drive identity = hardware serial + partition number, linked across both plugins <!-- id:1441 -->
-- [ ] [ROUTINE] INV9-FLAKE de-flake the id:1441 rerun-no-op assertions (fixture mtime races a one-second boundary) <!-- id:8c52c3 -->
+- [x] [ROUTINE] INV9-FLAKE de-flake the id:1441 rerun-no-op assertions (fixture mtime races a one-second boundary) <!-- id:8c52c3 -->
 ## Done
 
 - [x] INV1 drives lane, shipped v0.2.0 <!-- id:82a2 -->

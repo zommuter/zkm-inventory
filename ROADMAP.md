@@ -16,7 +16,7 @@ Shared rules for every item below:
 
 ## Items
 
-- [ ] [ROUTINE] **INV9-FLAKE — the id:1441 rerun-is-a-no-op assertions must not race the wall clock** <!-- id:8c52c3 -->
+- [x] [ROUTINE] **INV9-FLAKE — the id:1441 rerun-is-a-no-op assertions must not race the wall clock** <!-- id:8c52c3 -->
   - **Context**: the 2026-12-03 executor unit for id:0a98 reported one failure of
     `tests/test_drive_identity.py::test_link_resolves_in_either_order_and_reruns_are_no_ops`
     on its first full run, green in isolation and on the retry, "not investigated"
