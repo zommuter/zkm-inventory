@@ -436,3 +436,7 @@ review: id:1441 (INV9) + id:0a98 (INV8) verified green with both reds REPLAYED (
 Worked id:8c52c3 -- `_tree` in tests/test_drive_identity.py no longer rewrites an existing fixture file, so re-listing a tree keeps mtime and shard bytes identical; added a RED-first spec (st_mtime_ns unchanged on re-create) that failed before the fix.
 Friction: none.
 refactor: none needed -- a three-line guard in a test helper.
+
+## 2026-12-04 00:00 -- executor (sonnet, relay-loop)
+
+id:8c52c3: _tree fixture no longer rewrites existing files, removing the one-second mtime race in the id:1441 rerun-no-op tests [id:8c52c3]
