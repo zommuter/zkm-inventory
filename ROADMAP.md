@@ -16,7 +16,7 @@ Shared rules for every item below:
 
 ## Items
 
-- [ ] [ROUTINE] **INV8 — finddump: a failing `lsblk` is loud, never "every drive offline"** <!-- id:0a98 -->
+- [x] [ROUTINE] **INV8 — finddump: a failing `lsblk` is loud, never "every drive offline"** <!-- id:0a98 -->
   - **Acceptance**: when at least one configured drive uses `mount:` and drive enumeration
     cannot run (`lsblk` not on PATH, or it exits non-zero), `finddump.convert()` raises
     `RuntimeError` whose message names `lsblk` and the cause. Same for the serial lookup when a
