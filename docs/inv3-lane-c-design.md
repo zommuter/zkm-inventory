@@ -107,7 +107,10 @@ mountpoint is a candidate. Never scan the whole FS.
 
 **Partial coverage / graceful degrade:** sweep ONLY the resolved online set. An unmatched
 mountpoint → logged + skipped (never errors). An absent drive → its prior shards are left
-untouched (last-known); the command never blocks or fails on absence. Mirrors the
+untouched (last-known); the command never blocks or fails on absence. Absence is not tool failure (id:0a98): when
+`lsblk` is missing or exits non-zero, a `mount:` drive's online set cannot be computed, so
+the sweep raises `RuntimeError` naming `lsblk` rather than reading as "every drive offline".
+Configs with only explicit `roots:` never call `lsblk`. Mirrors the
 `--no-dense` / annex graceful-degrade pattern the scope meeting fixed.
 
 **Cadence separation (recommended):** do **not** fold the heavy, mount-dependent sweep into

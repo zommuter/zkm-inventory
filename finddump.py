@@ -211,10 +211,9 @@ def _enumerate_mounts() -> list[tuple[str | None, str | None, Path]]:
     requires root and never writes to any drive (honors the plugin's
     no-write-back-to-drives boundary, design §Q3).
 
-    Never raises: any failure (missing `lsblk`, non-Linux host, parse
-    error) yields an empty list rather than blocking a sweep — mount
-    orchestration must degrade gracefully, exactly like an absent drive.
-    This function is deliberately injectable (tests monkeypatch it wholesale
+    An unplugged drive degrades quietly (no matching row), but enumeration that
+    cannot run at all (missing `lsblk`, non-zero exit) raises `RuntimeError`
+    (see `_lsblk_rows`, id:0a98). This function is deliberately injectable (tests monkeypatch it wholesale
     with fixture triples) so the suite never shells out to real `lsblk` or
     touches real mounts.
     """
@@ -234,8 +233,8 @@ def _enumerate_serials() -> dict[Path, str]:
     dm-crypt/LVM layer on top of one) carries an empty serial and names its
     parent in ``PKNAME``. So each mounted row walks up its ``PKNAME`` chain to
     the first ancestor with a serial. A whole-disk filesystem uses its own.
-    Mounts with no serial anywhere up the chain are omitted. Same graceful
-    degrade as `_enumerate_mounts`: any lsblk failure yields ``{}``.
+    Mounts with no serial anywhere up the chain are omitted. Same loud
+    failure as `_enumerate_mounts`: an lsblk failure raises `RuntimeError`.
     """
     rows = _lsblk_rows("NAME,PKNAME,SERIAL,MOUNTPOINT")
     parent = {r.get("NAME", ""): r.get("PKNAME", "") for r in rows}
@@ -267,8 +266,8 @@ def _enumerate_partitions() -> dict[Path, int]:
     the two give the owner-ruled drive key, the pair (disk serial, partition number).
 
     A whole-disk filesystem has no partition number and is omitted, as is any mount whose
-    ``PARTN`` is absent or not an integer. Same graceful degrade as the other enumerators:
-    any lsblk failure yields ``{}``.
+    ``PARTN`` is absent or not an integer. Same loud failure as the other enumerators:
+    an lsblk failure raises `RuntimeError`.
     """
     result: dict[Path, int] = {}
     for row in _lsblk_rows("PARTN,MOUNTPOINT"):
@@ -283,12 +282,13 @@ def _enumerate_partitions() -> dict[Path, int]:
 def _lsblk_rows(columns: str) -> list[dict[str, str]]:
     """Run ``lsblk -o <columns> -P -n`` read-only; return one key=value dict per row.
 
-    Never raises: a missing `lsblk`, a non-zero exit or an unparsable line yields
-    fewer (or no) rows, which callers treat as "drive offline" (design §Q3).
+    Raises `RuntimeError` naming `lsblk` and the cause when enumeration cannot run (no
+    `lsblk` on PATH, an OS error launching it, or a non-zero exit): a broken tool must never
+    read as "every drive offline" (id:0a98). Only an individual unparsable line is skipped.
     """
     lsblk_bin = shutil.which("lsblk")
     if not lsblk_bin:
-        return []
+        raise RuntimeError("lsblk not found on PATH: cannot enumerate mounted drives")
     try:
         proc = subprocess.run(
             [lsblk_bin, "-o", columns, "-P", "-n"],
@@ -296,8 +296,11 @@ def _lsblk_rows(columns: str) -> list[dict[str, str]]:
             text=True,
             check=True,
         )
-    except (OSError, subprocess.CalledProcessError):
-        return []
+    except subprocess.CalledProcessError as exc:
+        detail = (exc.stderr or "").strip() or f"exit status {exc.returncode}"
+        raise RuntimeError(f"lsblk failed ({detail}): cannot enumerate mounted drives") from exc
+    except OSError as exc:
+        raise RuntimeError(f"lsblk could not be run ({exc}): cannot enumerate mounted drives") from exc
 
     rows: list[dict[str, str]] = []
     for line in proc.stdout.splitlines():
