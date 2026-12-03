@@ -6,6 +6,10 @@
      at integrate (id:e647) supplies the version. Auto-onboarded on this repo's first release
      (id:7d20). Started from now; history is NOT backfilled. -->
 
+## v0.11.1 -- 2026-12-04
+
+- review: id:8c52c3 verified green with the red REPLAYED independently (window-ref _tree + the new spec failed on exactly the asserted st_mtime_ns clause); gaming-scan clean, no acceptance rewrite; pytest 100 passed/1 skipped + ruff clean, SKIPPED-TIER fd backend and bdd (no runner, newly boxed id:1ea2c9 with the @manual checklist); ROADMAP queue now EMPTY, routine_open=0; fixed ROADMAP.md's stale "main checkout's venv" rule and its v6 contract marker (now v29); relay-doctor 0 new / 193 persisting; bump_level=patch (internal-only close, v0.11.0 already in-window) (id:8c52c3)
+
 ## v0.11.0 -- 2026-12-04
 
 - id:8c52c3: _tree fixture no longer rewrites existing files, removing the one-second mtime race in the id:1441 rerun-no-op tests (id:8c52c3)
