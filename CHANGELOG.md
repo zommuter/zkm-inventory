@@ -6,6 +6,10 @@
      at integrate (id:e647) supplies the version. Auto-onboarded on this repo's first release
      (id:7d20). Started from now; history is NOT backfilled. -->
 
+## v0.10.0 -- 2026-12-03
+
+- id:0a98 finddump: a failing or missing lsblk raises RuntimeError naming lsblk; suite 99 passed/1 skipped, ruff clean (id:0a98)
+
 ## v0.9.0 -- 2026-12-03
 
 - HARD id:1441 (INV9) green: drive identity = (serial, partition) checked key in convert.py, finddump `partition:` selector + PARTN sibling enumerator, fs_uuid reformat detection with full re-list, and the cross-plugin link in either convert order; 25 new tests, 96 passed / 3 pre-existing red (id:0a98's own RED spec, untouched), ruff clean (id:1441)
