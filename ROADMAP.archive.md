@@ -223,3 +223,30 @@
     `_lsblk_rows` (shared by `_enumerate_mounts` / `_enumerate_serials`) currently returns `[]`
     on any failure; update its docstring and ARCHITECTURE/design §Q3 wording to match. Existing
     tests monkeypatch `_enumerate_mounts` / `_enumerate_serials` and must stay green unchanged.
+
+- [x] [ROUTINE] **INV9-FLAKE — the id:1441 rerun-is-a-no-op assertions must not race the wall clock** <!-- id:8c52c3 -->
+  - **Context**: the 2026-12-03 executor unit for id:0a98 reported one failure of
+    `tests/test_drive_identity.py::test_link_resolves_in_either_order_and_reruns_are_no_ops`
+    on its first full run, green in isolation and on the retry, "not investigated"
+    (RELAY_LOG 2026-12-03). Diagnosed in the 2026-12-03 review: the test helper `_sweep`
+    calls `_tree(...)`, whose `write_text` REWRITES `<subdir>/<token>.mkv` even when the
+    content is unchanged, so the second sweep reads a fresh `st_mtime`. `_shard_line`
+    renders that mtime truncated to whole seconds, so the shard bytes differ — and the
+    `assert _sweep(...) == []` clause goes RED — exactly when the two writes straddle a
+    one-second boundary. The production code is correct (a genuinely newer mtime SHOULD
+    change the shard); the fixture helper is the nondeterminism.
+  - **Acceptance**: `_tree` leaves an existing file byte-identical AND mtime-identical when
+    re-created with the same token, so re-listing the same tree always yields byte-identical
+    shards and the three rerun-is-a-no-op assertions
+    (`test_link_resolves_in_either_order_and_reruns_are_no_ops`,
+    `test_same_fs_uuid_resweep_stays_a_git_no_op`,
+    `test_reformat_marker_survives_later_unchanged_sweeps`) hold whatever second they run in.
+    Adding a NEW token to an existing tree (`_tree(mp, "after-token")`, used by the reformat
+    tests) must keep working. Fix it in the TEST fixture: do NOT loosen the shard format, drop
+    the mtime column, or weaken a no-op assertion.
+  - **Done-check**: author the RED spec first — a test asserting `st_mtime_ns` of an existing
+    fixture file is UNCHANGED after `_tree` is called again with the same token (it FAILS on
+    today's unconditional `write_text`, so demonstrate that red before fixing). Then the full
+    suite green (`<zkm core>/plugins/zkm-inventory/.venv/bin/python -m pytest`, expect 100+
+    passed / 1 skipped — the 1 skip is `fd/fdfind not installed`) and
+    `ruff check convert.py finddump.py tests/` clean.
