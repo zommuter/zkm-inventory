@@ -16,6 +16,7 @@ placeholder-shaped UUIDs only -- this repo is PUBLIC.
 from __future__ import annotations
 
 import datetime as dt
+import os
 from pathlib import Path
 
 import frontmatter
@@ -60,8 +61,23 @@ def _row(body: str, field: str) -> str:
 def _tree(root: Path, *tokens: str, subdir: str = "Videos") -> Path:
     (root / subdir).mkdir(parents=True, exist_ok=True)
     for token in tokens:
-        (root / subdir / f"{token}.mkv").write_text("fake video bytes")
+        path = root / subdir / f"{token}.mkv"
+        # Never rewrite an existing file: a fresh st_mtime changes the shard (rendered to whole
+        # seconds) and made the rerun-is-a-no-op assertions race the wall clock (id:8c52c3).
+        if not path.exists():
+            path.write_text("fake video bytes")
     return root
+
+
+def test_tree_recreating_an_existing_token_leaves_the_file_untouched(tmp_path: Path):
+    # id:8c52c3: a rewrite bumps st_mtime, which the shard renders to whole seconds, so a
+    # rerun-is-a-no-op assertion raced the wall clock.
+    mp = _tree(tmp_path / "a1", "token")
+    target = mp / "Videos" / "token.mkv"
+    os.utime(target, ns=(1_000_000_000_000_000_000, 1_000_000_000_000_000_000))
+    before = target.stat().st_mtime_ns
+    _tree(mp, "token")
+    assert target.stat().st_mtime_ns == before
 
 
 def _online(monkeypatch, mounts, serials, partitions) -> None:
