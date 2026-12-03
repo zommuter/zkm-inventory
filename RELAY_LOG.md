@@ -371,3 +371,7 @@ lacks `pathspec` (3 collection errors), so the suite ran under this plugin's own
 the main plugin checkout instead; CLAUDE.md's "use the main checkout's venv" should name the
 PLUGIN venv, not the core one. CLAUDE.md's executor-contract pointer reads v28; the contract
 on disk is v29 (rule 9, a source's silence is not a finding).
+
+## 2026-12-03 17:31 -- strong-execute (claude-opus-5, fable-standin, relay-loop)
+
+HARD id:1441 (INV9) green: drive identity = (serial, partition) checked key in convert.py, finddump `partition:` selector + PARTN sibling enumerator, fs_uuid reformat detection with full re-list, and the cross-plugin link in either convert order; 25 new tests, 96 passed / 3 pre-existing red (id:0a98's own RED spec, untouched), ruff clean [id:1441]
