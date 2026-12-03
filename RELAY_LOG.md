@@ -381,3 +381,7 @@ HARD id:1441 (INV9) green: drive identity = (serial, partition) checked key in c
 Worked id:0a98 -- `_lsblk_rows` now raises RuntimeError naming lsblk and the cause (missing binary, OSError, non-zero exit) instead of returning []; docstrings and design doc Q3 updated. 5 target tests green, full suite 99 passed / 1 skipped, ruff clean.
 Friction: the first full run had one failure in tests/test_drive_identity.py::test_link_resolves_in_either_order_and_reruns_are_no_ops (passed in isolation and on the one retry, unrelated to lsblk; likely a flaky timing/mtime effect, not investigated).
 refactor: none needed -- single-function behaviour change, no duplication introduced.
+
+## 2026-12-03 18:40 -- executor (sonnet, relay-loop)
+
+id:0a98 finddump: a failing or missing lsblk raises RuntimeError naming lsblk; suite 99 passed/1 skipped, ruff clean [id:0a98]
