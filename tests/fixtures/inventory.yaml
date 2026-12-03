@@ -4,7 +4,7 @@ drives:
   - id: example-media
     label: "Example Media Drive"
     # Hardware identity (INV9): the CHECKED key is the pair (serial, partition).
-    # Placeholder values only — this repo is PUBLIC.
+    # Placeholder values only: this repo is PUBLIC.
     serial: "EXAMPLE-SERIAL-AAAA"
     partition: 1
     fs_uuid: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"

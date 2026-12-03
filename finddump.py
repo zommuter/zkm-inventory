@@ -691,7 +691,7 @@ def _write_summary(
         # The other half of the owner-ruled drive key (INV9): serial + partition number.
         candidate_meta["partition"] = partition
     if fs_uuid:
-        # Reformat sentinel only — never an identity: a reformat changes it.
+        # Reformat sentinel only, never an identity: a reformat changes it.
         candidate_meta["fs_uuid"] = fs_uuid
     if reformat_detected:
         candidate_meta["reformat_detected"] = reformat_detected

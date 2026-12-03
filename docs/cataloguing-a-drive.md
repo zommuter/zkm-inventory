@@ -97,10 +97,10 @@ inventory-finddump:
 
     # Preferred since INV9: pin the partition by NUMBER instead of by label.
     # `partition:` is `lsblk -o PARTN` (1-based), so the pair (serial, partition)
-    # survives both a relabel and a reformat — it is the drive's checked identity.
+    # survives both a relabel and a reformat: it is the drive's checked identity.
     - id: docs2-a1b2
       mount:
-        serial: "<DISK-SERIAL>"  # placeholder — real serial stays local-only
+        serial: "<DISK-SERIAL>"  # placeholder, real serial stays local-only
         partition: 2
       content_roots:
         - Documents
@@ -119,7 +119,7 @@ up from the store, and a rerun changes no bytes.
 `fs_uuid` is the reformat sentinel, never the identity. When a sweep finds it
 changed under the same (serial, partition), the filesystem was recreated: the
 summary records `reformat_detected: <ISO date>` with a body line, and the sweep is
-a full re-list — shards the fresh listing does not account for are deleted instead
+a full re-list: shards the fresh listing does not account for are deleted instead
 of being left to describe content that no longer exists. An unchanged UUID keeps
 the ordinary no-op behaviour, and the marker is carried forward by later sweeps.
 
