@@ -6,6 +6,10 @@
      at integrate (id:e647) supplies the version. Auto-onboarded on this repo's first release
      (id:7d20). Started from now; history is NOT backfilled. -->
 
+## v0.11.0 -- 2026-12-04
+
+- id:8c52c3: _tree fixture no longer rewrites existing files, removing the one-second mtime race in the id:1441 rerun-no-op tests (id:8c52c3)
+
 ## v0.10.1 -- 2026-12-03
 
 - review: id:1441 (INV9) + id:0a98 (INV8) verified green with both reds REPLAYED (23 failed at d1a2c9d, 3 failed at e5e1631^) and the one modified assertion resurrection-checked (narrowed an over-broad fixture-label match, not a weakened spec); gaming-scan clean, verified_green=[1441,0a98], reopened=[]; 2d over-reach flagged on id:1441 (finddump accepts `partition:` without `serial:`, wider than the ratified "within the serial's disk") and boxed id:26a2ef rather than reopened; tiers: pytest 99 passed/1 skipped + ruff clean, SKIPPED-TIER fd-backend test (no fd on host) and bdd (no runner); filed [ROUTINE] id:8c52c3 diagnosing the executor's uninvestigated flake (fixture mtime races a one-second boundary); CLAUDE.md pointer v28->v29 + PLUGIN-venv wording fixed; routine_open=1 (id:1441,0a98,8c52c3)
