@@ -385,3 +385,44 @@ refactor: none needed -- single-function behaviour change, no duplication introd
 ## 2026-12-03 18:40 -- executor (sonnet, relay-loop)
 
 id:0a98 finddump: a failing or missing lsblk raises RuntimeError naming lsblk; suite 99 passed/1 skipped, ruff clean [id:0a98]
+
+## 2026-12-03 -- reviewer (claude-opus-5, relay-loop)
+
+Audited the window `relay-ckpt-20261110-2043..HEAD` (90 commits, most of them `uv.lock` zkm
+cascades under id:bae5) and verified id:1441 (INV9) and id:0a98 (INV8) genuinely green.
+Both reds were REPLAYED, not assumed: the id:1441 RED spec from `d1a2c9d` run against its
+own pre-implementation tree gives 23 failed / 2 passed, and `tests/test_finddump_lsblk_loud.py`
+at `e5e1631^` gives 3 failed / 2 passed; both are green now. The ONE test the id:1441 green
+commit modified was resurrection-checked by running the original spec text against the shipped
+code: 24 of 25 pass and the single failure is the original `assert "Serial" not in body`
+tripping over its own fixture LABEL (`"No Serial One"`), so narrowing it to
+`"| Serial |" not in body and "| Partition |" not in body` fixed an over-broad assertion
+rather than weakening the spec -- the substantive clauses (no `serial`/`partition` in the
+frontmatter, `Hardware identity | unknown` in the body) are untouched and still assert.
+gaming-scan clean; no `@owner-accepted`/`@owner-answered` marker in this window came from an
+executor (the three candidates are all `/relay human` batches of 2026-11-10, and id:b556's
+tick cites the owner's OK in its commit message).
+
+One over-reach finding (review.md 2d), boxed as id:26a2ef and NOT silently passed: finddump's
+`_resolve_mount` filters on `partition:` independently of `serial:`, so a bare partition number
+narrows the whole online set, whereas ratified acceptance clause 2 authorizes it only "within
+the serial's disk". Nothing specs the serial-less case, so the green suite cannot see it --
+the honest-superset class. id:1441 was NOT reopened (its four clauses are otherwise delivered
+with falsifiable per-clause tests) but that clause is unconfirmed pending the owner's call.
+
+TIERS RUN: pytest -- 99 passed, 1 skipped; ruff on `convert.py finddump.py tests/` -- clean.
+SKIPPED-TIER: pytest `tests/test_finddump.py:216` -- `fd/fdfind not installed on this host`
+(no closed item's done-check depends on it).
+SKIPPED-TIER: bdd `features/inventory.feature` -- no runner declared (no `behave` /
+`pytest-bdd` in `pyproject.toml`, no `features/steps/`); its one `@manual` scenario ("CLI
+surface -- convert dispatches to the inventory plugin") goes to the human checklist unchanged.
+
+Re-derivation: ROADMAP had 0 open items, so the executor-reported flake was turned into one
+new `[ROUTINE]` item id:8c52c3 carrying the diagnosis the executor skipped -- `_tree`'s
+unconditional `write_text` refreshes an unchanged fixture file's `st_mtime`, and
+`_shard_line` renders mtimes to whole seconds, so `assert _sweep(...) == []` goes red only
+when two writes straddle a one-second boundary (8 consecutive runs of
+`tests/test_drive_identity.py` were green here, which is what a sub-second race looks like).
+Fixed CLAUDE.md's executor-contract pointer (v28 -> v29) and, from the id:1441 unit's own
+friction note, its ambiguous "main checkout's venv" wording: it now names THIS PLUGIN's
+`.venv`, not the zkm CORE checkout's, which lacks `pathspec`. routine_open = 1.
