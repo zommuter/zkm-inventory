@@ -151,7 +151,7 @@ def test_drive_without_serial_is_flagged_unknown_and_skips_the_duplicate_check(t
     for rid in ("unknown-one", "unknown-two"):
         body = _drive_body(tmp_path, rid)
         assert "unknown" in _row(body, "Hardware identity").lower()
-        assert "Serial" not in body
+        assert "| Serial |" not in body and "| Partition |" not in body
         meta = _drive_meta(tmp_path, rid)
         assert "serial" not in meta and "partition" not in meta
 

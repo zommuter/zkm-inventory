@@ -100,6 +100,7 @@ def convert(store_path: Path, config: dict, *, progress=None) -> list[Path]:
     seen_ids: set[str] = set()
     mounts: list[tuple[str | None, str | None, Path]] | None = None
     serials: dict[Path, str] = {}
+    partitions: dict[Path, int] = {}
 
     for idx, drive in enumerate(drives):
         drive_id = _validate_id(drive, "drive", seen_ids)
@@ -107,6 +108,8 @@ def convert(store_path: Path, config: dict, *, progress=None) -> list[Path]:
             progress(idx, total, drive_id)
 
         disk_serial: str | None = None
+        partition: int | None = None
+        fs_uuid: str | None = None
         roots = _resolve_drive_roots(drive)
         if roots is None:
             # `mount:`-configured drive with no currently-matching mounted
@@ -116,10 +119,13 @@ def convert(store_path: Path, config: dict, *, progress=None) -> list[Path]:
             if mounts is None:
                 mounts = _enumerate_mounts()
                 serials = _enumerate_serials()
-            mountpoint = _resolve_mount(drive, mounts, serials)
+                partitions = _enumerate_partitions()
+            mountpoint = _resolve_mount(drive, mounts, serials, partitions)
             if mountpoint is None:
                 continue
             disk_serial = serials.get(mountpoint)
+            partition = partitions.get(mountpoint)
+            fs_uuid = next((u for u, _label, mp in mounts if mp == mountpoint and u), None)
             content_roots = drive.get("content_roots")
             if content_roots:
                 roots = [mountpoint / cr for cr in content_roots]
@@ -132,6 +138,11 @@ def convert(store_path: Path, config: dict, *, progress=None) -> list[Path]:
             # existing shards (design §Q3/§Q4: absent drive = last-known).
             continue
 
+        # A changed fs_uuid under the same hardware identity means the filesystem was
+        # recreated: the previous listing describes content that no longer exists, so the
+        # sweep below is a FULL re-list with no shard reuse (INV9 id:1441).
+        reformat_detected, reformatted = _reformat_state(store_path, drive_id, fs_uuid)
+
         entries: list[tuple[str, int, int]] = []
         seen_rel: set[str] = set()
         for root in online_roots:
@@ -142,7 +153,9 @@ def convert(store_path: Path, config: dict, *, progress=None) -> list[Path]:
                 entries.append((rel, size, mtime))
         entries.sort(key=lambda e: e[0])
 
-        shard_changed, shard_names = _render_drive_shards(store_path, drive_id, entries)
+        shard_changed, shard_names = _render_drive_shards(
+            store_path, drive_id, entries, full_relist=reformatted
+        )
         created.extend(shard_changed)
 
         summary_path = _write_summary(
@@ -152,6 +165,9 @@ def convert(store_path: Path, config: dict, *, progress=None) -> list[Path]:
             shard_names,
             shards_changed=bool(shard_changed),
             disk_serial=disk_serial,
+            partition=partition,
+            fs_uuid=fs_uuid,
+            reformat_detected=reformat_detected,
         )
         if summary_path is not None:
             created.append(summary_path)
@@ -233,6 +249,27 @@ def _enumerate_serials() -> dict[Path, str]:
     return result
 
 
+def _enumerate_partitions() -> dict[Path, int]:
+    """Read-only map of mountpoint -> PARTITION NUMBER (INV9 id:1441, `lsblk PARTN`).
+
+    Sibling of `_enumerate_serials` rather than an extension of it: the serial map's
+    ``dict[Path, str]`` shape is the INV5 contract its callers and tests rely on. Together
+    the two give the owner-ruled drive key, the pair (disk serial, partition number).
+
+    A whole-disk filesystem has no partition number and is omitted, as is any mount whose
+    ``PARTN`` is absent or not an integer. Same graceful degrade as the other enumerators:
+    any lsblk failure yields ``{}``.
+    """
+    result: dict[Path, int] = {}
+    for row in _lsblk_rows("PARTN,MOUNTPOINT"):
+        mountpoint = row.get("MOUNTPOINT") or ""
+        partn = (row.get("PARTN") or "").strip()
+        if not mountpoint or not partn.isdigit():
+            continue
+        result[Path(mountpoint)] = int(partn)
+    return result
+
+
 def _lsblk_rows(columns: str) -> list[dict[str, str]]:
     """Run ``lsblk -o <columns> -P -n`` read-only; return one key=value dict per row.
 
@@ -273,6 +310,7 @@ def _resolve_mount(
     drive: dict,
     mounts: list[tuple[str | None, str | None, Path]],
     serials: dict[Path, str] | None = None,
+    partitions: dict[Path, int] | None = None,
 ) -> Path | None:
     """Match *drive*'s `mount:` block against the enumerated online set.
 
@@ -280,10 +318,13 @@ def _resolve_mount(
     (case-insensitive), either identifier suffices.
 
     With ``serial`` (INV5, owner ruling 2026-11-10): only partitions on the
-    disk with that hardware serial are candidates; ``uuid``/``label`` then pick
-    one the same way. With neither, a single candidate is used and two or more
-    raise ``ValueError``. Labels are reused across disks and UUIDs change on a
-    reformat; the serial is what survives both.
+    disk with that hardware serial are candidates. ``partition:`` (INV9
+    id:1441, `lsblk PARTN`) narrows the same candidate set further, and is the
+    selector the owner ruled CANONICAL: a label gets reused across disks and a
+    UUID changes on a reformat, but (serial, partition) survives both.
+    ``uuid``/``label`` then pick one of whatever remains. With no
+    ``uuid``/``label``, a single remaining candidate is used and two or more
+    raise ``ValueError``.
 
     Returns the matching mountpoint, or ``None`` when nothing currently mounted
     matches (drive offline), which the caller treats as "skip gracefully".
@@ -292,21 +333,27 @@ def _resolve_mount(
     want_uuid = mount_cfg.get("uuid")
     want_label = mount_cfg.get("label")
     want_serial = mount_cfg.get("serial")
+    want_partition = mount_cfg.get("partition")
 
     candidates = mounts
     if want_serial:
         serials = serials or {}
-        candidates = [m for m in mounts if serials.get(m[2]) == str(want_serial)]
-        if not want_uuid and not want_label:
-            if len(candidates) > 1:
-                raise ValueError(
-                    f"inventory-finddump: drive {drive.get('id')!r} serial {want_serial!r} "
-                    f"matches {len(candidates)} mounted partitions; add `label:` or `uuid:` "
-                    "to its `mount:` block to pick one"
-                )
-            return candidates[0][2] if candidates else None
-    elif not want_uuid and not want_label:
+        candidates = [m for m in candidates if serials.get(m[2]) == str(want_serial)]
+    if want_partition is not None:
+        partitions = partitions or {}
+        candidates = [m for m in candidates if partitions.get(m[2]) == int(want_partition)]
+    if not want_serial and want_partition is None and not want_uuid and not want_label:
         return None
+
+    if not want_uuid and not want_label:
+        if len(candidates) > 1:
+            raise ValueError(
+                f"inventory-finddump: drive {drive.get('id')!r} identity "
+                f"(serial={want_serial!r}, partition={want_partition!r}) matches "
+                f"{len(candidates)} mounted partitions; add `partition:`, `label:` or "
+                "`uuid:` to its `mount:` block to pick one"
+            )
+        return candidates[0][2] if candidates else None
 
     for uuid, label, mountpoint in candidates:
         if want_uuid and uuid and uuid == want_uuid:
@@ -485,10 +532,20 @@ def _pack_shards(entries: list[tuple[str, int, int]]) -> list[str]:
 
 
 def _render_drive_shards(
-    store_path: Path, drive_id: str, entries: list[tuple[str, int, int]]
+    store_path: Path,
+    drive_id: str,
+    entries: list[tuple[str, int, int]],
+    *,
+    full_relist: bool = False,
 ) -> tuple[list[Path], list[str]]:
     """Write ``inventory/find-dump/<drive_id>/NNNN.md`` shards; return
-    (changed paths, ordered shard filenames)."""
+    (changed paths, ordered shard filenames).
+
+    ``full_relist`` (a reformat, INV9 id:1441) drops every shard the fresh listing does
+    not account for, instead of leaving a tail of shards describing the OLD filesystem:
+    after a reformat, a shard that merely happens to be byte-identical is a coincidence,
+    not evidence, and a surplus shard is content that provably no longer exists.
+    """
     shard_dir = store_path / "inventory" / "find-dump" / drive_id
     shard_dir.mkdir(parents=True, exist_ok=True)
 
@@ -504,7 +561,64 @@ def _render_drive_shards(
         write_atomic(path, body)
         changed.append(path)
 
+    if full_relist:
+        keep = set(names)
+        for stale in sorted(shard_dir.glob("*.md")):
+            if stale.name not in keep:
+                stale.unlink()
+                changed.append(stale)
+
     return changed, names
+
+
+def _reformat_state(
+    store_path: Path, drive_id: str, fs_uuid: str | None
+) -> tuple[str | None, bool]:
+    """Return ``(reformat_detected, is_new_reformat)`` for this sweep (INV9 id:1441).
+
+    A reformat is a CHANGED filesystem UUID under the same drive record: the hardware is
+    the same spindle and partition, but the filesystem on it was recreated, so every path
+    the previous sweep listed is gone. The detection date is recorded once and then
+    CARRIED FORWARD by later sweeps, so it stays visible history and an unchanged re-sweep
+    remains a byte-identical no-op. With no previous summary (first sweep) or no readable
+    UUID on either side, there is nothing to compare and nothing is claimed.
+    """
+    summary_path = store_path / "inventory" / "find-dump" / f"{drive_id}.md"
+    if not summary_path.is_file():
+        return (None, False)
+    try:
+        prior = frontmatter.load(summary_path).metadata
+    except Exception:  # unparseable prior summary: no comparable baseline
+        return (None, False)
+    prior_marker = prior.get("reformat_detected")
+    prior_marker = str(prior_marker) if prior_marker else None
+    prior_uuid = prior.get("fs_uuid")
+    if fs_uuid and prior_uuid and str(prior_uuid) != fs_uuid:
+        return (datetime.now().date().isoformat(), True)
+    return (prior_marker, False)
+
+
+def _drive_record_link(store_path: Path, disk_serial: str | None, partition: int | None) -> str | None:
+    """Store-relative path of the drive RECORD md sharing this (serial, partition).
+
+    The reverse half of the INV9 id:1441 link, resolved from the `inventory` plugin's
+    files already in the store (its drive mds carry ``serial``/``partition`` in their
+    frontmatter), so the two converts are order-independent and neither writes into the
+    other's lane.
+    """
+    if not disk_serial or partition is None:
+        return None
+    drives_dir = store_path / "inventory" / "drives"
+    if not drives_dir.is_dir():
+        return None
+    for md in sorted(drives_dir.glob("*.md")):
+        try:
+            meta = frontmatter.load(md).metadata
+        except Exception:  # unparseable or hand-written: not a record we can key on
+            continue
+        if str(meta.get("serial") or "") == str(disk_serial) and meta.get("partition") == partition:
+            return f"inventory/drives/{md.name}"
+    return None
 
 
 def _write_summary(
@@ -515,6 +629,9 @@ def _write_summary(
     *,
     shards_changed: bool,
     disk_serial: str | None = None,
+    partition: int | None = None,
+    fs_uuid: str | None = None,
+    reformat_detected: str | None = None,
 ) -> Path | None:
     """Write the per-drive summary md; return its path iff it changed.
 
@@ -528,7 +645,18 @@ def _write_summary(
     total_bytes = sum(e[1] for e in entries)
     entity = {"scope": "inventory.drive", "type": "drive", "value": drive_id}
 
-    body_lines = [f"# find-dump: {drive_id}", "", "## Shards", ""]
+    body_lines = [f"# find-dump: {drive_id}", ""]
+    if reformat_detected:
+        body_lines += [
+            f"Reformat detected {reformat_detected}: the filesystem UUID changed under the "
+            "same (serial, partition), so this listing was taken fresh and no earlier shard "
+            "was reused.",
+            "",
+        ]
+    record_link = _drive_record_link(store_path, disk_serial, partition)
+    if record_link:
+        body_lines += ["## Drive record", "", f"- {record_link}", ""]
+    body_lines += ["## Shards", ""]
     for name in shard_names:
         body_lines.append(f"- inventory/find-dump/{drive_id}/{name}")
     body_lines.append("")
@@ -546,6 +674,14 @@ def _write_summary(
         # Parent-disk hardware serial (INV5): partitions sharing it share a spindle,
         # i.e. one failure domain.
         candidate_meta["disk_serial"] = disk_serial
+    if partition is not None:
+        # The other half of the owner-ruled drive key (INV9): serial + partition number.
+        candidate_meta["partition"] = partition
+    if fs_uuid:
+        # Reformat sentinel only — never an identity: a reformat changes it.
+        candidate_meta["fs_uuid"] = fs_uuid
+    if reformat_detected:
+        candidate_meta["reformat_detected"] = reformat_detected
 
     new_ts = datetime.now().replace(microsecond=0).isoformat()
 
