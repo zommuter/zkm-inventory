@@ -8,6 +8,14 @@ Two v1 lanes (both manifest-driven, no git-annex required):
   - **drives**   -> ``inventory/drives/<id>.md``   (scope:inventory.drive)
   - **devices**  -> ``inventory/devices/<id>.md``  (scope:inventory.device)
 
+A drive record's readable ``id`` is its file name and idempotence key, but its
+IDENTITY is the pair (``serial``, ``partition``) -- the parent disk's hardware
+serial plus the partition number (INV9 id:1441). That pair is what two records
+may not share, and what joins a drive to its ``inventory-finddump`` content
+index: a matching find-dump summary already in the store adds a "Content index"
+row here, and the summary gains the reverse pointer. ``fs_uuid`` is stored only
+so finddump can notice a reformat; it is never an identity.
+
 A third **find-dump drive-content index** lane (lane-c, fast-follow, git-annex
 independent) is scoped in ROADMAP.md id:46b6 and NOT implemented here.
 
@@ -342,7 +350,8 @@ def _write_record(
     """
     own_scope = f"inventory.{kind}"
     entities = _build_entities(kind, rid, record)
-    body = _render_body(kind, record, content_index=content_index)
+    identity = _drive_identity(record, rid) if kind == "drive" else None
+    body = _render_body(kind, record, identity=identity, content_index=content_index)
 
     meta: dict = {
         "source": PLUGIN_NAME,
@@ -353,7 +362,6 @@ def _write_record(
     if kind == "drive":
         # Machine-readable hardware identity, so the find-dump plugin can resolve the
         # reverse link from this file alone (INV9 id:1441) without parsing the table.
-        identity = _drive_identity(record, rid)
         if identity is not None:
             meta["serial"], meta["partition"] = identity
         fs_uuid = record.get("fs_uuid")
@@ -448,7 +456,16 @@ def _esc_cell(value: object) -> str:
     return text.replace("|", "\\|").replace("\r\n", " ").replace("\n", " ")
 
 
-def _render_body(kind: str, record: dict, *, content_index: str | None = None) -> str:
+def _render_body(
+    kind: str,
+    record: dict,
+    *,
+    identity: tuple[str, int] | None = None,
+    content_index: str | None = None,
+) -> str:
+    """Render the md body. For a drive, *identity* is its validated (serial, partition)
+    pair (None = unreadable serial) and *content_index* the store-relative find-dump
+    summary to link, if one is already there."""
     rid = record["id"]
     if kind == "drive":
         label = record.get("label", rid)
@@ -465,7 +482,6 @@ def _render_body(kind: str, record: dict, *, content_index: str | None = None) -
             f"| Last sync | {_esc_cell(record.get('last_sync', ''))} |",
             f"| Offsite | {_esc_cell(record.get('offsite', ''))} |",
         ]
-        identity = _drive_identity(record, str(rid))
         if identity is None:
             # Searchable, and honest: nothing checked this record against hardware.
             lines.append("| Hardware identity | unknown |")

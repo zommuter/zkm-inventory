@@ -21,6 +21,16 @@ configured root/drive that is not currently online (path absent on disk, or no
 mounted filesystem matches its ``mount:`` block) is skipped gracefully —
 never raised, prior shards left untouched (last-known).
 
+Drive identity (INV9 id:1441): a mount-detected drive's identity is the pair
+(disk ``serial``, ``partition`` number from ``lsblk PARTN``), recorded in the
+per-drive summary together with the filesystem UUID. ``mount:`` accepts
+``partition:`` as a selector beside ``label``/``uuid``, within the serial's
+disk. A CHANGED ``fs_uuid`` under the same pair means the filesystem was
+recreated: the summary records ``reformat_detected`` and the sweep is a full
+re-list, dropping shards the fresh listing does not account for. The same pair
+joins a summary to the ``inventory`` plugin's drive record, resolved from the
+store's own files in either convert order.
+
 Idempotence (design §Q4): entries are sorted, shards are packed
 deterministically (grouped by top-level directory under the root, split only
 when a group exceeds the size/line cap), and mtimes are rendered at a fixed
@@ -598,7 +608,9 @@ def _reformat_state(
     return (prior_marker, False)
 
 
-def _drive_record_link(store_path: Path, disk_serial: str | None, partition: int | None) -> str | None:
+def _drive_record_link(
+    store_path: Path, disk_serial: str | None, partition: int | None
+) -> str | None:
     """Store-relative path of the drive RECORD md sharing this (serial, partition).
 
     The reverse half of the INV9 id:1441 link, resolved from the `inventory` plugin's
@@ -616,7 +628,8 @@ def _drive_record_link(store_path: Path, disk_serial: str | None, partition: int
             meta = frontmatter.load(md).metadata
         except Exception:  # unparseable or hand-written: not a record we can key on
             continue
-        if str(meta.get("serial") or "") == str(disk_serial) and meta.get("partition") == partition:
+        same_serial = str(meta.get("serial") or "") == str(disk_serial)
+        if same_serial and meta.get("partition") == partition:
             return f"inventory/drives/{md.name}"
     return None
 

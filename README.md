@@ -36,8 +36,11 @@ an it-infra 3-2-1-backup decision, not this plugin's.
 complete_as_of: 2026-11-10  # OWNER attestation: every device owned that day is listed.
                             # Never inferred; omit it and the roster says "NOT attested".
 drives:
-  - id: media-2
+  - id: media-a1b2            # readable <label>-<serial4>; the CHECKED key is the pair below
     label: "Media Archive 4TB"
+    serial: "<disk ID_SERIAL_SHORT>"  # both halves or neither -- half a pair is an error
+    partition: 2                     # partition NUMBER (lsblk PARTN), integer >= 1
+    fs_uuid: "<filesystem UUID>"     # reformat detection only, never the identity
     capacity_gb: 4000
     location: "drawer / offsite"
     purpose: "movies, series, photo masters"
@@ -65,6 +68,16 @@ dropping data. Besides one md per record, the devices lane writes a single
 `inventory/devices.md` roster: one row per device plus the `complete_as_of`
 attestation, so "not listed" can be read as "not owned" only once the owner
 has attested the list.
+
+**Drive identity (INV9).** A drive's checked key is the pair (`serial`, `partition`), not
+its `id`: the `id` stays the readable file name, while the pair is what two records may
+not share and what joins a drive record to its find-dump content index. Give both halves
+or neither; a drive whose serial cannot be read renders "Hardware identity | unknown" and
+is excluded from the duplicate check. `fs_uuid` is a reformat sentinel, never an identity:
+when a sweep sees it change under the same pair, the find-dump summary records
+`reformat_detected` and re-lists the drive in full. Put real serials and UUIDs only in
+your own store's manifest, never in this repo. See
+[ARCHITECTURE.md](ARCHITECTURE.md#drive-identity-inv5-mount-matching-inv9-the-checked-key).
 
 The manifest is authoritative in both directions: **drop a record (or rename its
 `id`) and the next `zkm convert inventory` deletes the md it rendered**, together
