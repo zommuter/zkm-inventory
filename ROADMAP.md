@@ -31,7 +31,7 @@ Shared rules for every item below:
     on any failure; update its docstring and ARCHITECTURE/design §Q3 wording to match. Existing
     tests monkeypatch `_enumerate_mounts` / `_enumerate_serials` and must stay green unchanged.
 
-- [ ] [HARD] **INV9 — drive identity = hardware serial + partition number, across both plugins** <!-- id:1441 -->
+- [x] [HARD] **INV9 — drive identity = hardware serial + partition number, across both plugins** <!-- id:1441 -->
   - **Owner rulings 2026-11-10 (relay human batch 3)**: the drive key is the pair (disk
     `serial` = ID_SERIAL_SHORT, `partition` = partition NUMBER, lsblk PARTN). The record keeps a
     readable `id` in the owner's `<label>-<serial4>` style as its file name; the pair is the
