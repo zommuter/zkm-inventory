@@ -25,9 +25,11 @@ scripts/pilot-drive-count.sh <dir>...             # read-only drive measurement 
 The repo must sit at `plugins/zkm-inventory/` inside a zkm core checkout for the
 `zkm = { path = "../../", editable = true }` source to resolve. **A relay worktree under
 `~/.cache/relay/worktrees/` does NOT satisfy that** (`../../` points into the cache), so
-`uv run` there fails to resolve zkm. Run the suite with the main checkout's venv instead,
-from the worktree root: `<main checkout>/.venv/bin/python -m pytest` and
-`<main checkout>/.venv/bin/ruff check ...`. `conftest.py` prepends the CWD repo root to
+`uv run` there fails to resolve zkm. Run the suite with THIS PLUGIN's main-checkout venv
+instead, from the worktree root: `<zkm core>/plugins/zkm-inventory/.venv/bin/python -m pytest`
+and `<zkm core>/plugins/zkm-inventory/.venv/bin/ruff check ...`. Not the zkm CORE checkout's
+`.venv` (`<zkm core>/.venv`): it lacks this plugin's dev deps (`pathspec`) and fails
+collection with 3 errors (measured 2026-12-03, id:1441 unit). `conftest.py` prepends the CWD repo root to
 `sys.path`, so the worktree's `convert`/`finddump` are the ones under test.
 
 ## Architecture (see ARCHITECTURE.md for the why)
@@ -81,7 +83,9 @@ zkm-config.yaml `inventory-finddump: drives: [...]`  ->  finddump.convert()
 - Core ledger: `id:e65e` (this plugin), `id:f22d` (drive lane origin), `id:d35e`
   (device-roster origin), `id:998b` (unified `zkm push` / shared remote registry).
 
-## Relay contract <!-- relay-executor contract v28 -->
+## Relay contract <!-- relay-executor contract v29 -->
 
-This repo is managed by a reviewer/executor relay. Load `/relay executor` before
-working on any item, then follow its rules exactly.
+This repo is managed by a reviewer/executor relay. Read
+`~/.claude/skills/relay/references/executor-contract.md` (in the dotclaude-skills
+checkout: `relay/references/executor-contract.md`) before working on any item, then follow
+its rules exactly. Do not invoke the relay skill: it injects the orchestrator, not the contract.
