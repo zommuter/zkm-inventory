@@ -6,6 +6,10 @@
      at integrate (id:e647) supplies the version. Auto-onboarded on this repo's first release
      (id:7d20). Started from now; history is NOT backfilled. -->
 
+## v0.12.0 -- 2026-12-06
+
+- INV10: scripts/sync-plugin-version.sh added; plugin.yaml and both PLUGIN_VERSION constants synced to pyproject; suite green (id:8276ed)
+
 ## v0.11.2 -- 2026-12-05
 
 - handoff C1-C4: README un-stalled (said "pre-alpha, convert() not implemented" at v0.11.1), version-lockstep drift found and queued as id:8276ed [ROUTINE] with a 14-test RED spec (12 red, satisfiability probed) plus owner twin id:3f3827, and the inbound routed:45e964 settled by splitting it into decision-gated ac99a3 and parked 0c748b (id:8276ed,3f3827,ac99a3,0c748b)
