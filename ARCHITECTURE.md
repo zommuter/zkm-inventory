@@ -127,6 +127,32 @@ too when the manifest has neither devices nor a `complete_as_of` attestation. A 
 record's amender write-back goes with it: a sidecar for a non-existent md has no reader
 (the alternative, orphan sidecars left for core `zkm gc`, was rejected).
 
+## One version number, five places (lockstep)
+
+The package version (`pyproject.toml`) is the single truth, and `plugin.yaml`'s two
+documents plus `convert.PLUGIN_VERSION` and `finddump.PLUGIN_VERSION` are copies of it.
+**Why one number:** both converters stamp `processor_version: <PLUGIN_VERSION>` into every
+document and every find-dump shard they write, so that constant is the store's record of
+which code produced a rendered file; `zkm`'s plugin registry reads `plugin.yaml`'s
+`version`. Two numbers would mean a shard's provenance stamp and the release it shipped in
+are different facts that look like the same one. **Rejected:** letting each plugin document
+carry its own independently-moved version (the registry and the stamp then answer "which
+code wrote this?" differently, and nothing reconciles them); deriving `PLUGIN_VERSION` at
+import time from installed package metadata (the plugins must also work from a plain
+checkout, where no distribution is installed, and an import-time lookup makes the stamp
+depend on how the process was started rather than on the tree).
+
+**Measured drift (2026-12-05 handoff):** the copies are NOT kept in lockstep by anything.
+Relay's `version-bump.sh` at integrate edits `pyproject.toml` only, so after the v0.8.0
+release (commit 7330157) `pyproject.toml` moved on to 0.11.1 while `plugin.yaml` and both
+`PLUGIN_VERSION` constants stayed at 0.7.0, which is the version every shard swept since
+then claims. Nothing tested the invariant the convention asserts. The repair has two
+halves, queued as `id:8276ed` (an in-repo test plus a sync script that is the only writer
+of the four copies) and `id:3f3827` (registering that script as this repo's relay
+`release_hook`, so every future bump re-stamps them in the bump's own commit). The sync
+direction is one-way on purpose: `pyproject.toml` is what the release process already
+moves, so the script reads it and never writes it.
+
 ## Boundaries (out of scope)
 
 - Floor plans / 3D / BIM / warranties — the broader core `id:d35e` umbrella; this

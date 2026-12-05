@@ -5,9 +5,10 @@ A [zkm](https://github.com/zommuter/zkm) plugin that turns a hand-authored
 hardware devices (Raspberry Pis, IoT gadgets, …) become documents you can find
 with `zkm search`.
 
-> Status: **pre-alpha / handoff skeleton.** `convert()` is not yet implemented —
-> the drives and devices lanes are specified as red tests in `tests/` and
-> `ROADMAP.md`.
+> Status: **shipping.** Both plugins are implemented and tested (`inventory`
+> drives + devices + roster, `inventory-finddump` content index). See
+> [CHANGELOG.md](CHANGELOG.md) for the release history and `ROADMAP.md` for
+> what is still queued.
 
 ## Why
 
@@ -20,9 +21,9 @@ re-convert, commit; `git log` is the history of what was true when.
 
 | Lane | Source | Output | git-annex |
 |------|--------|--------|-----------|
-| **drives** (v1) | manifest `drives:` | `inventory/drives/<id>.md` | optional dormant enrichment seam |
-| **devices** (v1) | manifest `devices:` | `inventory/devices/<id>.md` | never (a device is not annexed content) |
-| **find-dump** (fast-follow) | mounted drive file listing | per-drive content index | independent — covers bulk non-annex content |
+| **drives** (shipped) | manifest `drives:` | `inventory/drives/<id>.md` | optional dormant enrichment seam |
+| **devices** (shipped) | manifest `devices:` | `inventory/devices/<id>.md`, `inventory/devices.md` roster | never (a device is not annexed content) |
+| **find-dump** (shipped, own plugin `inventory-finddump`) | mounted drive file listing | `inventory/find-dump/<id>.md` + shards | independent -- covers bulk non-annex content |
 
 The **drives** lane can *later* enrich each drive with git-annex redundancy
 (`git annex whereis`/`info`) for the annex-managed subset — dormant today (0
@@ -93,11 +94,16 @@ drive's content into searchable per-drive markdown.
 
 ```bash
 uv sync --extra dev          # zkm core is an editable path dep (../../)
-uv run pytest                # hermetic red-spec suite
+uv run pytest                # hermetic suite (tmp_path stores, no network)
+uv run ruff check convert.py finddump.py tests/
 ```
 
-The repo must sit at `plugins/zkm-inventory/` inside a zkm core checkout (or a
-host worktree) so `zkm = { path = "../../", editable = true }` resolves.
+The repo must sit at `plugins/zkm-inventory/` inside a zkm core checkout so
+`zkm = { path = "../../", editable = true }` resolves. A checkout somewhere else
+(for example a relay worktree under `~/.cache/relay/worktrees/`) cannot resolve
+that path dep, so `uv run` fails there; run the suite with this plugin's
+main-checkout venv instead, from the other checkout's root:
+`<zkm core>/plugins/zkm-inventory/.venv/bin/python -m pytest`.
 
 ## Config
 
