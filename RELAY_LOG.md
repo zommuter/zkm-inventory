@@ -448,3 +448,7 @@ review: id:8c52c3 verified green with the red REPLAYED independently -- rebuilt 
 ## 2026-12-04 00:28 -- reviewer (claude-opus-5, fable-standin, relay-loop)
 
 review: id:8c52c3 verified green with the red REPLAYED independently (window-ref _tree + the new spec failed on exactly the asserted st_mtime_ns clause); gaming-scan clean, no acceptance rewrite; pytest 100 passed/1 skipped + ruff clean, SKIPPED-TIER fd backend and bdd (no runner, newly boxed id:1ea2c9 with the @manual checklist); ROADMAP queue now EMPTY, routine_open=0; fixed ROADMAP.md's stale "main checkout's venv" rule and its v6 contract marker (now v29); relay-doctor 0 new / 193 persisting; bump_level=patch (internal-only close, v0.11.0 already in-window) [id:8c52c3]
+
+## 2026-12-05 23:23 -- handoff (claude-opus-5, fable-standin, relay-loop)
+
+handoff C1-C4: README un-stalled (said "pre-alpha, convert() not implemented" at v0.11.1), version-lockstep drift found and queued as id:8276ed [ROUTINE] with a 14-test RED spec (12 red, satisfiability probed) plus owner twin id:3f3827, and the inbound routed:45e964 settled by splitting it into decision-gated ac99a3 and parked 0c748b [id:8276ed,3f3827,ac99a3,0c748b]
