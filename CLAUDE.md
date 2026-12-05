@@ -75,7 +75,11 @@ zkm-config.yaml `inventory-finddump: drives: [...]`  ->  finddump.convert()
   `lsblk` (tests monkeypatch `finddump._enumerate_mounts`).
 - **Version in lockstep**: `pyproject.toml`, both `plugin.yaml` docs and both
   `PLUGIN_VERSION` constants move together; finddump stamps its version into every shard,
-  so a bump re-stamps all shards on the next sweep.
+  so a bump re-stamps all shards on the next sweep. **Nothing enforces this today and the
+  copies HAVE drifted** (measured 2026-12-05: `pyproject.toml` 0.11.1 vs 0.7.0 in the other
+  four places, because relay's integrate-time bump edits `pyproject.toml` only). `id:8276ed`
+  adds the test and the sync script; `id:3f3827` wires the script as the relay
+  `release_hook`. Until both land, re-check all five by hand after a release.
 
 ## Related
 
