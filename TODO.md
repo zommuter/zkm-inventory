@@ -13,6 +13,7 @@
 - [x] [ROUTINE] INV8 finddump: a failing lsblk is loud, never every-drive-offline <!-- id:0a98 -->
 - [x] [HARD] INV9 drive identity = hardware serial + partition number, linked across both plugins <!-- id:1441 -->
 - [x] [ROUTINE] INV9-FLAKE de-flake the id:1441 rerun-no-op assertions (fixture mtime races a one-second boundary) <!-- id:8c52c3 -->
+- [ ] [INBOUND routed:45e964 from it-infra] Benchmark results store: Phoronix runs from every fleet device land in zkm (descriptive data, A4), dated, with kernel/governor/cap/storage/live-USB per run; and once it-infra id:a7652e picks the register (Homebox or GLPI), read its export for the device roster so the 7 device records move there, reproducing every field id:62bb consumes or naming the missing ones (A3); drives + finddump stay in zkm <!-- id:ac99a3 -->
 ## Done
 
 - [x] INV1 drives lane, shipped v0.2.0 <!-- id:82a2 -->
