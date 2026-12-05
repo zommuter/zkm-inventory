@@ -452,3 +452,9 @@ review: id:8c52c3 verified green with the red REPLAYED independently (window-ref
 ## 2026-12-05 23:23 -- handoff (claude-opus-5, fable-standin, relay-loop)
 
 handoff C1-C4: README un-stalled (said "pre-alpha, convert() not implemented" at v0.11.1), version-lockstep drift found and queued as id:8276ed [ROUTINE] with a 14-test RED spec (12 red, satisfiability probed) plus owner twin id:3f3827, and the inbound routed:45e964 settled by splitting it into decision-gated ac99a3 and parked 0c748b [id:8276ed,3f3827,ac99a3,0c748b]
+
+## 2026-12-06 -- executor (sonnet)
+
+Worked id:8276ed -- added scripts/sync-plugin-version.sh (sole writer of the four version copies, prints changed paths, no-op when synced, loud failure without a version) and ran it: plugin.yaml, convert.py, finddump.py now equal pyproject.toml (0.11.2). Full suite 114 passed 1 skipped, ruff clean.
+Friction: none.
+refactor: none needed -- one new script plus a mechanical re-stamp.
