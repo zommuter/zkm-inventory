@@ -2,6 +2,33 @@
 Judgment calls encoded in red tests — confirm or correct the interpretation.
 Max ~10 open boxes; the reviewer prunes resolved ones each review turn.
 
+## Handoff 2026-12-05
+
+- [ ] **Syncing the version copies will re-stamp every rendered document and every find-dump
+  shard once, with no content change.** `id:8276ed` moves `plugin.yaml` and both
+  `PLUGIN_VERSION` constants from 0.7.0 to `pyproject.toml`'s 0.11.1. Both converters write
+  `processor_version: <PLUGIN_VERSION>` into every file they produce, so the next
+  `zkm convert inventory` and the next finddump sweep will rewrite the frontmatter of every
+  drive md, every device md, the roster and every shard in your private store: one large,
+  purely-provenance diff. The interpretation chosen is that this is correct and worth it once
+  (the stamp is meant to say which code wrote the file, and it has been lying since
+  2026-11-10). Alternatives, if the churn is unwelcome: stamp only `major.minor`, so a patch
+  release stops touching the store; or drop the stamp from shards and keep it on summaries
+  only. Encoded in `tests/test_version_lockstep.py` (clause-1 tests). <!-- id:8276ed -->
+
+- [ ] **The inbound routed:45e964 was SPLIT and neither half was promoted -- confirm the
+  reading.** One TODO line carried two unrelated asks. A4 (Phoronix benchmark results land in
+  zkm) keeps `id:ac99a3` and is now `[INPUT - decision]` with one question: does zkm-inventory
+  parse the kit's Phoronix result files directly as a third plugin, or does `inventory` grow a
+  lane reading a run manifest the kit emits? It was NOT specced, because it-infra `id:77c121`
+  (the kit) is still open and is what defines the artifact, so any schema chosen here would
+  pin an interface against a producer that does not exist yet. A3 (read the picked register's
+  export for the device roster) became `id:0c748b`, parked `@owner-gated`: its gate is
+  it-infra `id:a7652e`, which is itself gated on two unfinished trials, so there is no
+  zkm-side work and no question to ask. If you would rather this repo DEFINE the benchmark
+  schema first and have the kit conform, say so and it becomes a `[HARD]` item instead.
+  <!-- id:ac99a3 -->
+
 ## Handoff 2026-11-10
 
 - [ ] **193 persisting relay-doctor findings present (not re-boxed); revisit when convenient** -- updated 2026-12-04; ids: id:ddb9, id:2d17, id:d142, id:52cf, id:4654, id:3423, id:003c, id:e16e, id:5225, id:0a98, id:ba95, id:6065, id:9298, id:1eca, id:2e1f, id:ff9f, id:6d47, id:ee573c, id:7739d6, id:d67f, id:726d, id:1c35, id:4194f5, id:a7652e, id:62bb, id:eadb, id:0a0b, id:d14465, id:3f7e, id:5761, id:4ae4f3, id:cba1, id:3519bd, id:de8d, id:1581b5, id:4f21, id:14c1, id:7d37, id:aebf, id:c0f357, +10 more; 99 without an id; see them in full: `~/.claude/skills/relay/scripts/relay-doctor.sh "$(pwd)"` (review.md 4b, owner-ratified 2026-10-08, decision 33) <!-- relay-doctor-persisting -->
