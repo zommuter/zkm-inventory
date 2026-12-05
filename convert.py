@@ -47,7 +47,7 @@ import frontmatter
 from zkm.atomic import write_atomic
 
 PLUGIN_NAME = "inventory"
-PLUGIN_VERSION = "0.7.0"
+PLUGIN_VERSION = "0.11.2"
 
 ProgressCallback = Callable[[int, int | None, str], None]
 
