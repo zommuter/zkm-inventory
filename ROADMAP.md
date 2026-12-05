@@ -36,7 +36,9 @@ Shared rules for every item below:
      `test_module_plugin_version_constants_match_pyproject_version` (both RED today:
      `0.7.0 != 0.11.1`).
   2. `scripts/sync-plugin-version.sh` exists, is executable, reads the version from
-     `pyproject.toml` and rewrites exactly those four copies, never `pyproject.toml` itself.
+     `pyproject.toml` and rewrites exactly those four copies, never `pyproject.toml` itself,
+     resolving its targets from its OWN location and not from the caller's working directory
+     (a `release_hook` is run by the integrator, from wherever it happens to be).
      -> `test_sync_script_rewrites_all_four_copies_from_pyproject`,
      `test_sync_script_never_writes_pyproject` (RED today: the script does not exist).
   3. It prints every repo-relative path it changed, one per line, and nothing else on stdout
