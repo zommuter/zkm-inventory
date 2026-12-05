@@ -458,3 +458,7 @@ handoff C1-C4: README un-stalled (said "pre-alpha, convert() not implemented" at
 Worked id:8276ed -- added scripts/sync-plugin-version.sh (sole writer of the four version copies, prints changed paths, no-op when synced, loud failure without a version) and ran it: plugin.yaml, convert.py, finddump.py now equal pyproject.toml (0.11.2). Full suite 114 passed 1 skipped, ruff clean.
 Friction: none.
 refactor: none needed -- one new script plus a mechanical re-stamp.
+
+## 2026-12-06 00:35 -- executor (sonnet, relay-loop)
+
+INV10: scripts/sync-plugin-version.sh added; plugin.yaml and both PLUGIN_VERSION constants synced to pyproject; suite green [id:8276ed]
