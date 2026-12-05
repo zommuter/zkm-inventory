@@ -19,7 +19,7 @@ Shared rules for every item below:
 
 ## Items
 
-- [ ] [ROUTINE] **INV10 one version number: the four copies proved and self-syncing** <!-- id:8276ed -->
+- [x] [ROUTINE] **INV10 one version number: the four copies proved and self-syncing** <!-- id:8276ed -->
 
   **Premise (verified 2026-12-05, do not re-litigate):** `pyproject.toml` is `0.11.1` while
   `plugin.yaml`'s two documents and `convert.PLUGIN_VERSION` / `finddump.PLUGIN_VERSION` are

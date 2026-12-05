@@ -13,7 +13,7 @@
 - [x] [ROUTINE] INV8 finddump: a failing lsblk is loud, never every-drive-offline <!-- id:0a98 -->
 - [x] [HARD] INV9 drive identity = hardware serial + partition number, linked across both plugins <!-- id:1441 -->
 - [x] [ROUTINE] INV9-FLAKE de-flake the id:1441 rerun-no-op assertions (fixture mtime races a one-second boundary) <!-- id:8c52c3 -->
-- [ ] [ROUTINE] INV10 one version number: pyproject's version proved and synced into plugin.yaml and both PLUGIN_VERSION constants (drifted to 0.7.0 vs 0.11.1) <!-- id:8276ed -->
+- [x] [ROUTINE] INV10 one version number: pyproject's version proved and synced into plugin.yaml and both PLUGIN_VERSION constants (drifted to 0.7.0 vs 0.11.1) <!-- id:8276ed -->
 - [ ] [INPUT - access] INV10b register scripts/sync-plugin-version.sh as this repo's relay release_hook in relay.toml (owner config, outside the repo) <!-- id:3f3827 -->
 - [ ] [INPUT - decision] [INBOUND routed:45e964 from it-infra] A4 benchmark results store: Phoronix runs land in zkm, dated, with kernel/governor/cap/storage/live-USB per run. QUESTION: a third plugin reading the kit's Phoronix result files directly, or a lane in `inventory` reading a run manifest the kit emits? Sequenced after it-infra id:77c121 (the kit, open), which defines the artifact <!-- id:ac99a3 -->
 ## Done
