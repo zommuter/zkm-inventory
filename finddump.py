@@ -55,7 +55,7 @@ import pathspec
 from zkm.atomic import write_atomic
 
 PLUGIN_NAME = "inventory-finddump"
-PLUGIN_VERSION = "0.11.2"
+PLUGIN_VERSION = "0.12.0"
 
 
 def _validate_id(record: dict, kind: str, seen_ids: set[str]) -> str:
