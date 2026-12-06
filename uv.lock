@@ -610,7 +610,7 @@ wheels = [
 
 [[package]]
 name = "zkm"
-version = "0.88.1"
+version = "0.89.0"
 source = { editable = "../../" }
 dependencies = [
     { name = "charset-normalizer" },
