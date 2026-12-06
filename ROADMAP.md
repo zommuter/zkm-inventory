@@ -19,9 +19,14 @@ Shared rules for every item below:
 
 ## Items
 
-- [ ] [INPUT - access] @manual **INV10b register the sync script as this repo's relay `release_hook`** <!-- gated-on:8276ed --> <!-- id:3f3827 -->
+- [ ] [INPUT - access] @manual **INV10b register the sync script as this repo's relay `release_hook`** <!-- id:3f3827 -->
 
-  So a future bump cannot drift again.
+  So a future bump cannot drift again. **The gate on `id:8276ed` is discharged (it landed
+  2026-12-06), and the predicted recurrence already happened inside that same integrate:**
+  the release commit 92e746a bumped `pyproject.toml` to 0.12.0 alone and left the four copies
+  at 0.11.2, so `main` carried `tests/test_version_lockstep.py` clause 1 RED (2 failed / 112
+  passed) until the 2026-12-06 review re-ran the script by hand. This registration is now the
+  only thing between each release and a red suite for the next session.
 
   Without this, `id:8276ed` syncs the four copies ONCE and the next
   `version-bump.sh` run re-opens the same gap. The registration is in
