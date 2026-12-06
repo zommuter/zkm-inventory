@@ -153,6 +153,16 @@ of the four copies) and `id:3f3827` (registering that script as this repo's rela
 direction is one-way on purpose: `pyproject.toml` is what the release process already
 moves, so the script reads it and never writes it.
 
+**First half landed, and the drift recurred inside the same integrate (review 2026-12-06):**
+`id:8276ed` shipped `tests/test_version_lockstep.py` plus
+`scripts/sync-plugin-version.sh`, and the executor's commit (d0372d7) had all five sites at
+0.11.2. The release commit of that very integrate (92e746a) then bumped `pyproject.toml` to
+0.12.0 alone, so `main` carried the spec RED (`0.11.2 != 0.12.0`, 2 failed / 112 passed) until
+this review re-ran the script. **A test plus a manual script is therefore not an invariant: the
+enforcement only exists once `id:3f3827` is registered.** Until then, every release leaves this
+repo's suite red for the next session, and the remedy is one command
+(`scripts/sync-plugin-version.sh`, commit what it prints).
+
 ## Boundaries (out of scope)
 
 - Floor plans / 3D / BIM / warranties — the broader core `id:d35e` umbrella; this

@@ -31,7 +31,7 @@ Max ~10 open boxes; the reviewer prunes resolved ones each review turn.
 
 ## Handoff 2026-11-10
 
-- [ ] **193 persisting relay-doctor findings present (not re-boxed); revisit when convenient** -- updated 2026-12-04; ids: id:ddb9, id:2d17, id:d142, id:52cf, id:4654, id:3423, id:003c, id:e16e, id:5225, id:0a98, id:ba95, id:6065, id:9298, id:1eca, id:2e1f, id:ff9f, id:6d47, id:ee573c, id:7739d6, id:d67f, id:726d, id:1c35, id:4194f5, id:a7652e, id:62bb, id:eadb, id:0a0b, id:d14465, id:3f7e, id:5761, id:4ae4f3, id:cba1, id:3519bd, id:de8d, id:1581b5, id:4f21, id:14c1, id:7d37, id:aebf, id:c0f357, +10 more; 99 without an id; see them in full: `~/.claude/skills/relay/scripts/relay-doctor.sh "$(pwd)"` (review.md 4b, owner-ratified 2026-10-08, decision 33) <!-- relay-doctor-persisting -->
+- [ ] **66 persisting relay-doctor findings present (not re-boxed); revisit when convenient** -- updated 2026-12-06; ids: id:ddb9, id:2d17, id:d142, id:52cf, id:4654, id:3423, id:003c, id:e16e, id:5225, id:0a98, id:053871, id:93d453, id:9ff5, id:129a, id:ffdd44, id:ba95, id:d4b2, id:4484, id:6e8093, id:cfe7e1, id:1c4d, id:678e, id:eaf1, id:0c5925, id:0a0b, id:2c88, id:04d6; 47 without an id; see them in full: `~/.claude/skills/relay/scripts/relay-doctor.sh "$(pwd)"` (review.md 4b, owner-ratified 2026-10-08, decision 33) <!-- relay-doctor-persisting -->
 
 ## HARD INV9 id:1441 (2026-12-03)
 
@@ -81,4 +81,37 @@ Max ~10 open boxes; the reviewer prunes resolved ones each review turn.
 ## Review 2026-12-04 (reviewer, window relay-ckpt-20261203-2233..HEAD)
 
 - [ ] **The `features/` BDD tier has NO runner, so it has never run -- is it executable spec or documentation?** `features/inventory.feature` declares 6 scenarios; `pyproject.toml` pulls in no `behave`/`pytest-bdd`/`radish`, and the plugin venv has no BDD binary, so every review so far has recorded `SKIPPED-TIER: bdd (no runner)`. A tier that structurally cannot run is `unverified`, not green (review.md 3b), and this one covers the convert and rerun-no-op behaviour the pytest suite also covers, so nothing is currently known to be LOST -- but the gap is permanent and silent. Two ways to discharge: (a) wire a runner (a new dev dependency plus step implementations, filed as a `[ROUTINE]` item), or (b) declare `features/` documentation-only in CLAUDE.md, so future reviews stop reporting a phantom tier. Your call: adding a dependency to a published plugin is not a reviewer decision. Related: the one `@manual` scenario has never been walked either. <!-- id:1ea2c9 -->
-  - `@manual` checklist for a human, from `features/inventory.feature:30` ("CLI surface -- convert dispatches to the inventory plugin"): run `zkm convert inventory` at the shell against a real store; confirm the store gains `inventory/drives/` and `inventory/devices/` documents, and that the auto-commit is scoped to the `inventory/` dir only.
+  - `@manual` checklist for a human, from `features/inventory.feature:30`
+    ("CLI surface -- convert dispatches to the inventory plugin"): run `zkm convert inventory`
+    at the shell against a real store; confirm the store gains `inventory/drives/` and
+    `inventory/devices/` documents, and that the auto-commit is scoped to the `inventory/`
+    dir only.
+
+## Review 2026-12-06 (reviewer, window relay-ckpt-20261204-0028..HEAD)
+
+- [ ] **Every release leaves this repo's suite RED until `id:3f3827` is registered -- one
+  owner-only line in `~/.config/relay/relay.toml`.** `id:8276ed` landed correctly and its own
+  commit (d0372d7) had all five version sites at 0.11.2, but the release commit of the SAME
+  integrate (92e746a) bumped `pyproject.toml` to 0.12.0 alone, so `main` arrived at this review
+  with `tests/test_version_lockstep.py` clause 1 failing (`0.11.2 != 0.12.0`, 2 failed / 112
+  passed). This review re-stamped the copies with the item's own deliverable
+  (`scripts/sync-plugin-version.sh`, commit 7fdfe59) and the suite is 114 passed / 1 skipped
+  again -- but the integrate of THIS review will bump the version again, so expect the same two
+  failures to reappear immediately. No relay child may write `relay.toml`, and
+  `relay-state-write.sh` has no `release_hook` setter (checked), so the fix is genuinely yours:
+  `[repos.zkm-inventory] release_hook = "scripts/sync-plugin-version.sh"`. Interim remedy for
+  anyone who meets the red: run `scripts/sync-plugin-version.sh` and commit what it prints.
+  <!-- id:f186eb -->
+
+- [ ] **NEW relay-doctor finding this window: `id:ac99a3`'s TODO line is a 329-char title
+  (`grammar-item-title-long`, approximate max 200).** The line packs the inbound's A4 scope, the
+  open interface QUESTION ("third plugin reading Phoronix result files directly, or a lane in
+  `inventory` reading a run manifest the kit emits?") and its sequencing behind it-infra
+  `id:77c121` into one checkbox. Shortening it means deciding which of those three the title
+  keeps and where the rest lives, which is the decision the item exists to ask -- so it is not a
+  reviewer fix. Discharge either by answering `id:ac99a3` (its box under Handoff 2026-12-05),
+  after which the
+  line collapses to the chosen shape, or by saying the long form is fine here and the ratchet
+  baseline should absorb it (the same INERT-ratchet question as `id:ddb9` / `id:f2eb41`). The
+  three other new `shape-new` notices this window are that same inert-ratchet class and are NOT
+  re-boxed. <!-- id:84c345 -->

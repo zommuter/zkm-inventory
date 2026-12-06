@@ -20,6 +20,7 @@ uv run pytest                # full suite (hermetic: tmp_path stores, no network
 uv run pytest -k <expr>      # one roadmap item's done-check
 uv run ruff check convert.py finddump.py tests/   # lint (line-length 100, py311)
 scripts/pilot-drive-count.sh <dir>...             # read-only drive measurement (INV3-PILOT)
+scripts/sync-plugin-version.sh                    # re-stamp the 4 version copies from pyproject
 ```
 
 The repo must sit at `plugins/zkm-inventory/` inside a zkm core checkout for the
@@ -75,11 +76,15 @@ zkm-config.yaml `inventory-finddump: drives: [...]`  ->  finddump.convert()
   `lsblk` (tests monkeypatch `finddump._enumerate_mounts`).
 - **Version in lockstep**: `pyproject.toml`, both `plugin.yaml` docs and both
   `PLUGIN_VERSION` constants move together; finddump stamps its version into every shard,
-  so a bump re-stamps all shards on the next sweep. **Nothing enforces this today and the
-  copies HAVE drifted** (measured 2026-12-05: `pyproject.toml` 0.11.1 vs 0.7.0 in the other
-  four places, because relay's integrate-time bump edits `pyproject.toml` only). `id:8276ed`
-  adds the test and the sync script; `id:3f3827` wires the script as the relay
-  `release_hook`. Until both land, re-check all five by hand after a release.
+  so a bump re-stamps all shards on the next sweep. `tests/test_version_lockstep.py` now
+  ASSERTS the invariant and `scripts/sync-plugin-version.sh` is the only writer of the four
+  copies (`id:8276ed`, landed 2026-12-06). **Nothing runs the script automatically yet**:
+  relay's integrate-time bump edits `pyproject.toml` alone, so every release re-opens the
+  gap and the two clause-1 tests go RED -- measured immediately, the v0.12.0 release commit
+  (92e746a) left the copies at 0.11.2 in the same integrate that shipped the fix. **After
+  every release, run `scripts/sync-plugin-version.sh` and commit what it prints**, until
+  `id:3f3827` registers it as this repo's relay `release_hook` (owner config in
+  `~/.config/relay/relay.toml`, outside this repo).
 
 ## Related
 
