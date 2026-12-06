@@ -6,6 +6,10 @@
      at integrate (id:e647) supplies the version. Auto-onboarded on this repo's first release
      (id:7d20). Started from now; history is NOT backfilled. -->
 
+## 2026-12-06
+
+- review: id:8276ed verified green (spec byte-identical to the handoff's RED version, no over-reach), but its clause-1 test was RED on main because the SAME integrate's release commit 92e746a bumped pyproject to 0.12.0 alone -- re-stamped with the item's own script (suite 114 passed / 1 skipped, ruff clean), id:3f3827's discharged gate dropped and the recurrence boxed as id:f186eb [id:8276ed, id:3f3827] (id:8276ed,3f3827)
+
 ## v0.12.0 -- 2026-12-06
 
 - INV10: scripts/sync-plugin-version.sh added; plugin.yaml and both PLUGIN_VERSION constants synced to pyproject; suite green (id:8276ed)
